@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Administrasi Surat - SMP NEGERI 82 MALUKU TENGAH</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk grafik interaktif -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Gradasi Sidebar khas referensi VBA Excel */
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #5b4cf5 0%, #3b82f6 50%, #38bdf8 100%);
+        }
+        /* Tombol menu kotak sidebar */
+        .menu-tile {
+            background-color: #0b2c68;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: all 0.2s ease;
+        }
+        .menu-tile:hover {
+            background-color: #124094;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+        }
+        .menu-tile.active {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            box-shadow: 0 0 0 2px #7dd3fc, 0 6px 14px rgba(0, 0, 0, 0.35);
+        }
+        /* Styling Tabel klasik cyan */
+        .table-classic thead th {
+            background-color: #67e8f9;
+            color: #0f172a;
+            border: 1px solid #0891b2;
+        }
+        .table-classic tbody td {
+            background-color: #a5f3fc;
+            color: #0f172a;
+            border: 1px solid #22d3ee;
+        }
+        .table-classic tbody tr:hover td {
+            background-color: #67e8f9;
+            cursor: pointer;
+        }
+        .table-classic tbody tr.selected-row td {
+            background-color: #0284c7;
+            color: #ffffff;
+        }
+        /* Form Panel Gradasi Biru */
+        .form-panel-gradient {
+            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 60%, #22d3ee 100%);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0284c7;
+            border-radius: 4px;
+        }
+        /* Styling Print */
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-900 min-h-screen">
+
+    <!-- ========================================== -->
+    <!-- KONTAINER TOAST / NOTIFIKASI (PENGGANTI ALERT) -->
+    <!-- ========================================== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ========================================== -->
+    <!-- MODAL KONFIRMASI HAPUS                     -->
+    <!-- ========================================== -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9990] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-red-500">
+            <div class="flex items-center gap-3 text-red-600 mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 class="text-lg font-bold">Konfirmasi Hapus</h3>
+            </div>
+            <p id="confirmMessage" class="text-slate-600 mb-6">Apakah Anda yakin ingin menghapus data ini?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold text-slate-700">Batal</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 font-semibold text-white">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. HALAMAN LOGIN                           -->
+    <!-- ========================================== -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-blue-950 to-cyan-900">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border-4 border-cyan-400">
+            <!-- Header Login dengan Logo -->
+            <div class="bg-gradient-to-b from-blue-900 to-cyan-700 p-6 text-center text-white">
+                <div id="loginLogoWrapper" class="w-40 h-40 mx-auto mb-3 drop-shadow-xl flex items-center justify-center">
+                    <!-- Logo SVG SMPN 82 Maluku Tengah di-inject oleh JS -->
+                </div>
+                <h1 class="text-xl font-extrabold tracking-wide leading-tight">SISTEM INFORMASI<br>ADMINISTRASI SURAT</h1>
+                <p class="text-cyan-200 text-sm font-semibold mt-1" id="loginSchoolName">SMP NEGERI 82 MALUKU TENGAH</p>
+            </div>
+            <!-- Form Login -->
+            <form id="loginForm" class="p-6 space-y-4">
+                <div id="loginError" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Username atau Password salah!</span>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="loginUser" required placeholder="Masukkan username"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none font-medium">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="loginPass" required placeholder="Masukkan password"
+                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border-2 border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none font-medium">
+                        <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="eyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 hover:from-blue-800 hover:to-cyan-600 text-white font-bold text-base shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> MASUK APLIKASI
+                </button>
+                <p class="text-center text-xs text-slate-500 pt-1">
+                    © <span id="loginYear"></span> SMP Negeri 82 Maluku Tengah
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. DASHBOARD UTAMA                         -->
+    <!-- ========================================== -->
+    <div id="appPage" class="hidden min-h-screen flex flex-col lg:flex-row bg-white">
+
+        <!-- Mobile Top Bar -->
+        <div class="lg:hidden bg-black text-white px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-envelope-open-text text-cyan-400"></i>
+                <span class="font-bold text-sm truncate">SIAS SMPN 82 MALTENG</span>
+            </div>
+            <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg bg-slate-800 text-cyan-400">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <!-- SIDEBAR KIRI (Tombol Kotak 2 Kolom seperti referensi) -->
+        <aside id="sidebar" class="hidden lg:flex flex-col w-full lg:w-[270px] shrink-0 sidebar-gradient p-4 gap-4 shadow-2xl z-40">
+            <!-- Header Mini Sidebar -->
+            <div class="flex items-center gap-3 bg-white/15 backdrop-blur-sm p-2.5 rounded-2xl border border-white/25">
+                <div id="sidebarLogoMini" class="w-12 h-12 shrink-0 flex items-center justify-center"></div>
+                <div class="text-white overflow-hidden">
+                    <p class="font-extrabold text-xs leading-tight truncate">SMPN 82</p>
+                    <p class="font-semibold text-[11px] text-cyan-100 leading-tight truncate">MALUKU TENGAH</p>
+                    <span class="inline-block mt-0.5 text-[10px] bg-emerald-400/90 text-slate-900 font-bold px-1.5 rounded">Admin Aktif</span>
+                </div>
+            </div>
+
+            <!-- Grid Menu 2 Kolom -->
+            <div class="grid grid-cols-2 gap-3.5">
+                <button onclick="switchTab('suratMasuk')" id="nav-suratMasuk" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-solid fa-envelope-open-text text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Surat Masuk</span>
+                </button>
+                <button onclick="switchTab('suratKeluar')" id="nav-suratKeluar" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-regular fa-envelope text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Surat Keluar</span>
+                </button>
+                <button onclick="switchTab('rekapitulasi')" id="nav-rekapitulasi" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-solid fa-layer-group text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Rekapitulasi</span>
+                </button>
+                <button onclick="switchTab('instansi')" id="nav-instansi" class="menu-tile active rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-solid fa-house-chimney text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Instansi</span>
+                </button>
+                <button onclick="switchTab('konfigurasi')" id="nav-konfigurasi" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-solid fa-gear text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Konfigurasi</span>
+                </button>
+                <button onclick="switchTab('simpanData')" id="nav-simpanData" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square">
+                    <i class="fa-solid fa-download text-3xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Simpan Data</span>
+                </button>
+                <button onclick="logout()" class="menu-tile rounded-2xl p-3.5 flex flex-col items-center justify-center text-white gap-1.5 aspect-square hover:!bg-red-600">
+                    <i class="fa-solid fa-xmark text-4xl"></i>
+                    <span class="text-xs font-semibold text-center leading-tight">Keluar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- AREA KONTEN KANAN -->
+        <main class="flex-1 flex flex-col bg-white p-2 sm:p-3 gap-3 min-w-0">
+
+            <!-- HEADER GELAP DENGAN TANGGAL REAL-TIME -->
+            <header class="bg-black rounded-lg px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-md">
+                <h1 class="text-cyan-300 font-semibold text-lg sm:text-2xl tracking-wide text-center sm:text-left">
+                    Selamat Datang Di Sistem Informasi Administrasi Surat
+                </h1>
+                <div id="liveDate" class="bg-teal-300 text-slate-900 font-bold text-xs sm:text-sm px-5 py-1.5 rounded-full shadow whitespace-nowrap">
+                    Memuat tanggal...
+                </div>
+            </header>
+
+            <!-- 4 KARTU STATISTIK BERWARNA CERAH -->
+            <section class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                <!-- Surat Masuk (Cyan/Toska) -->
+                <div onclick="switchTab('suratMasuk')" class="cursor-pointer bg-[#00f2fe] hover:brightness-95 transition rounded-md p-3 text-white flex flex-col items-center justify-center relative shadow">
+                    <span id="statMasuk" class="absolute top-2 left-2 bg-black text-white text-xs font-extrabold px-2 py-0.5 rounded">0</span>
+                    <i class="fa-solid fa-envelope-open-text text-4xl sm:text-5xl mb-1 drop-shadow"></i>
+                    <span class="text-sm font-bold drop-shadow text-slate-900/80">Surat Masuk</span>
+                </div>
+                <!-- Surat Keluar (Magenta/Pink) -->
+                <div onclick="switchTab('suratKeluar')" class="cursor-pointer bg-[#d900a9] hover:brightness-95 transition rounded-md p-3 text-white flex flex-col items-center justify-center relative shadow">
+                    <span id="statKeluar" class="absolute top-2 left-2 bg-black text-white text-xs font-extrabold px-2 py-0.5 rounded">0</span>
+                    <i class="fa-regular fa-envelope text-4xl sm:text-5xl mb-1 drop-shadow"></i>
+                    <span class="text-sm font-bold drop-shadow">Surat Keluar</span>
+                </div>
+                <!-- Jumlah Instansi (Oranye) -->
+                <div onclick="switchTab('instansi')" class="cursor-pointer bg-[#ff9900] hover:brightness-95 transition rounded-md p-3 text-white flex flex-col items-center justify-center relative shadow">
+                    <span id="statInstansi" class="absolute top-2 left-2 bg-black text-white text-xs font-extrabold px-2 py-0.5 rounded">0</span>
+                    <i class="fa-solid fa-users text-4xl sm:text-5xl mb-1 drop-shadow"></i>
+                    <span class="text-sm font-bold drop-shadow">Jumlah Instansi</span>
+                </div>
+                <!-- Jumlah Surat (Biru Muda) -->
+                <div onclick="switchTab('rekapitulasi')" class="cursor-pointer bg-[#00a8e8] hover:brightness-95 transition rounded-md p-3 text-white flex flex-col items-center justify-center relative shadow">
+                    <span id="statTotal" class="absolute top-2 left-2 bg-black text-white text-xs font-extrabold px-2 py-0.5 rounded">0</span>
+                    <i class="fa-solid fa-chart-pie text-4xl sm:text-5xl mb-1 drop-shadow"></i>
+                    <span class="text-sm font-bold drop-shadow">Jumlah Surat</span>
+                </div>
+            </section>
+
+            <!-- GRID UTAMA: KIRI (Tabel + Form) | KANAN (2 Grafik) -->
+            <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-3">
+
+                <!-- KOLOM TENGAH/KIRI (8 kolom pada xl) -->
+                <div class="xl:col-span-8 flex flex-col gap-3 min-w-0">
+
+                    <!-- ========== TAB: INSTANSI (DEFAULT) ========== -->
+                    <div id="tab-instansi" class="tab-content flex flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-t-md">
+                            <h2 class="font-bold text-sm sm:text-base">Tabel Data Instansi</h2>
+                            <div class="flex items-center gap-2 flex-1 max-w-sm">
+                                <label class="text-xs whitespace-nowrap">Cari nama Instansi</label>
+                                <input type="text" id="searchInstansi" oninput="renderInstansiTable()" placeholder="Ketik kata kunci..." class="w-full px-2 py-1 text-slate-900 rounded text-sm outline-none">
+                                <button onclick="document.getElementById('searchInstansi').value=''; renderInstansiTable();" title="Reset Pencarian" class="p-1.5 hover:text-cyan-300">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto max-h-[260px] overflow-y-auto border border-cyan-600 -mt-3">
+                            <table class="w-full text-xs sm:text-sm table-classic border-collapse">
+                                <thead class="sticky top-0">
+                                    <tr>
+                                        <th class="px-2 py-1.5 w-10">No</th>
+                                        <th class="px-2 py-1.5 text-left">Nama Instansi</th>
+                                        <th class="px-2 py-1.5 text-left">Alamat</th>
+                                        <th class="px-2 py-1.5 text-left">Nomor Telpon</th>
+                                        <th class="px-2 py-1.5 text-left">Email</th>
+                                        <th class="px-2 py-1.5 w-20 no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="instansiTableBody"></tbody>
+                            </table>
+                        </div>
+                        <!-- Form Bawah dengan Logo + Info Sekolah & Form Tambah/Edit Instansi -->
+                        <div class="form-panel-gradient rounded-md p-3 shadow-md grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                            <div class="md:col-span-4 bg-white rounded-lg p-3 flex flex-col items-center justify-center shadow-inner text-center">
+                                <div id="panelLogoBox" class="w-28 h-28 flex items-center justify-center mb-1"></div>
+                                <p class="font-extrabold text-xs text-blue-900 leading-tight" id="panelSchoolTitle">SMP NEGERI 82<br>MALUKU TENGAH</p>
+                            </div>
+                            <form id="instansiForm" onsubmit="saveInstansi(event)" class="md:col-span-8 space-y-2 text-white">
+                                <input type="hidden" id="instansiId">
+                                <div class="flex items-center justify-between">
+                                    <span id="instansiFormTitle" class="text-xs font-extrabold uppercase tracking-wider bg-black/30 px-2.5 py-0.5 rounded">Tambah Instansi Baru</span>
+                                    <button type="button" onclick="resetInstansiForm()" class="text-xs underline hover:text-yellow-200">Reset Form</button>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold">Nama Instansi</label>
+                                    <input type="text" id="instansiNama" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none focus:ring-2 focus:ring-yellow-300">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold">Alamat Instansi</label>
+                                        <input type="text" id="instansiAlamat" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none focus:ring-2 focus:ring-yellow-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Telpon Instansi</label>
+                                        <input type="text" id="instansiTelpon" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none focus:ring-2 focus:ring-yellow-300">
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2 items-end">
+                                    <div class="flex-1 w-full">
+                                        <label class="block text-xs font-semibold">Email Instansi</label>
+                                        <input type="email" id="instansiEmail" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none focus:ring-2 focus:ring-yellow-300">
+                                    </div>
+                                    <button type="submit" class="w-full sm:w-auto px-5 py-1.5 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded shadow text-sm flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- ========== TAB: SURAT MASUK ========== -->
+                    <div id="tab-suratMasuk" class="tab-content hidden flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-t-md">
+                            <h2 class="font-bold text-sm sm:text-base"><i class="fa-solid fa-envelope-open-text text-cyan-400 mr-1.5"></i>Tabel Data Surat Masuk</h2>
+                            <div class="flex items-center gap-2 flex-1 max-w-sm">
+                                <input type="text" id="searchMasuk" oninput="renderMasukTable()" placeholder="Cari no surat / asal / perihal..." class="w-full px-2 py-1 text-slate-900 rounded text-sm outline-none">
+                                <button onclick="document.getElementById('searchMasuk').value=''; renderMasukTable();" class="p-1.5 hover:text-cyan-300">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto max-h-[260px] overflow-y-auto border border-cyan-600 -mt-3">
+                            <table class="w-full text-xs sm:text-sm table-classic border-collapse">
+                                <thead class="sticky top-0">
+                                    <tr>
+                                        <th class="px-2 py-1.5 w-10">No</th>
+                                        <th class="px-2 py-1.5 text-left">No Surat</th>
+                                        <th class="px-2 py-1.5 text-left">Tanggal</th>
+                                        <th class="px-2 py-1.5 text-left">Asal Instansi</th>
+                                        <th class="px-2 py-1.5 text-left">Perihal</th>
+                                        <th class="px-2 py-1.5 text-left">Keterangan</th>
+                                        <th class="px-2 py-1.5 text-center">Status</th>
+                                        <th class="px-2 py-1.5 w-20">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="masukTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="form-panel-gradient rounded-md p-3 shadow-md">
+                            <form id="masukForm" onsubmit="saveMasuk(event)" class="space-y-2 text-white">
+                                <input type="hidden" id="masukId">
+                                <div class="flex items-center justify-between">
+                                    <span id="masukFormTitle" class="text-xs font-extrabold uppercase bg-black/30 px-2.5 py-0.5 rounded">Tambah Surat Masuk</span>
+                                    <button type="button" onclick="resetMasukForm()" class="text-xs underline hover:text-yellow-200">Reset Form</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold">No Surat</label>
+                                        <input type="text" id="masukNoSurat" required placeholder="Contoh: 421/015/2026" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Tanggal Surat</label>
+                                        <input type="date" id="masukTanggal" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Status</label>
+                                        <select id="masukStatus" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                            <option value="Diterima">Diterima</option>
+                                            <option value="Didisposisi">Didisposisi</option>
+                                            <option value="Selesai">Selesai</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold">Asal Instansi</label>
+                                        <input type="text" id="masukAsal" list="instansiDatalist" required placeholder="Pilih atau ketik instansi" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Perihal</label>
+                                        <input type="text" id="masukPerihal" required placeholder="Perihal surat" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2 items-end">
+                                    <div class="flex-1 w-full">
+                                        <label class="block text-xs font-semibold">Keterangan</label>
+                                        <input type="text" id="masukKet" placeholder="Catatan tambahan / disposisi" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <button type="submit" class="w-full sm:w-auto px-5 py-1.5 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded shadow text-sm">
+                                        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- ========== TAB: SURAT KELUAR ========== -->
+                    <div id="tab-suratKeluar" class="tab-content hidden flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-t-md">
+                            <h2 class="font-bold text-sm sm:text-base"><i class="fa-regular fa-envelope text-pink-400 mr-1.5"></i>Tabel Data Surat Keluar</h2>
+                            <div class="flex items-center gap-2 flex-1 max-w-sm">
+                                <input type="text" id="searchKeluar" oninput="renderKeluarTable()" placeholder="Cari no surat / tujuan / perihal..." class="w-full px-2 py-1 text-slate-900 rounded text-sm outline-none">
+                                <button onclick="document.getElementById('searchKeluar').value=''; renderKeluarTable();" class="p-1.5 hover:text-pink-300">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto max-h-[260px] overflow-y-auto border border-cyan-600 -mt-3">
+                            <table class="w-full text-xs sm:text-sm table-classic border-collapse">
+                                <thead class="sticky top-0">
+                                    <tr>
+                                        <th class="px-2 py-1.5 w-10">No</th>
+                                        <th class="px-2 py-1.5 text-left">No Surat</th>
+                                        <th class="px-2 py-1.5 text-left">Tanggal</th>
+                                        <th class="px-2 py-1.5 text-left">Tujuan Instansi</th>
+                                        <th class="px-2 py-1.5 text-left">Perihal</th>
+                                        <th class="px-2 py-1.5 text-left">Keterangan</th>
+                                        <th class="px-2 py-1.5 w-20">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="keluarTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="form-panel-gradient rounded-md p-3 shadow-md">
+                            <form id="keluarForm" onsubmit="saveKeluar(event)" class="space-y-2 text-white">
+                                <input type="hidden" id="keluarId">
+                                <div class="flex items-center justify-between">
+                                    <span id="keluarFormTitle" class="text-xs font-extrabold uppercase bg-black/30 px-2.5 py-0.5 rounded">Tambah Surat Keluar</span>
+                                    <button type="button" onclick="resetKeluarForm()" class="text-xs underline hover:text-yellow-200">Reset Form</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold">No Surat</label>
+                                        <input type="text" id="keluarNoSurat" required placeholder="Contoh: 421/020/SMPN82/2026" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Tanggal Surat</label>
+                                        <input type="date" id="keluarTanggal" required class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold">Tujuan Instansi</label>
+                                        <input type="text" id="keluarTujuan" list="instansiDatalist" required placeholder="Pilih atau ketik instansi" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold">Perihal</label>
+                                        <input type="text" id="keluarPerihal" required placeholder="Perihal surat" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2 items-end">
+                                    <div class="flex-1 w-full">
+                                        <label class="block text-xs font-semibold">Keterangan</label>
+                                        <input type="text" id="keluarKet" placeholder="Catatan tambahan" class="w-full px-3 py-1.5 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <button type="submit" class="w-full sm:w-auto px-5 py-1.5 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded shadow text-sm">
+                                        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- ========== TAB: REKAPITULASI ========== -->
+                    <div id="tab-rekapitulasi" class="tab-content hidden flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 rounded-md">
+                            <h2 class="font-bold text-sm sm:text-base"><i class="fa-solid fa-layer-group text-amber-400 mr-1.5"></i>Rekapitulasi & Cetak Laporan</h2>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="filterBulan" onchange="renderRekap()" class="px-2 py-1 text-slate-900 rounded text-xs font-semibold">
+                                    <option value="">Semua Bulan</option>
+                                    <option value="01">Januari</option><option value="02">Februari</option>
+                                    <option value="03">Maret</option><option value="04">April</option>
+                                    <option value="05">Mei</option><option value="06">Juni</option>
+                                    <option value="07">Juli</option><option value="08">Agustus</option>
+                                    <option value="09">September</option><option value="10">Oktober</option>
+                                    <option value="11">November</option><option value="12">Desember</option>
+                                </select>
+                                <select id="filterTahun" onchange="renderRekap()" class="px-2 py-1 text-slate-900 rounded text-xs font-semibold">
+                                    <option value="">Semua Tahun</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2027">2027</option>
+                                </select>
+                                <button onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1 rounded text-xs font-bold flex items-center gap-1">
+                                    <i class="fa-solid fa-print"></i> Cetak Laporan
+                                </button>
+                            </div>
+                        </div>
+                        <div id="printArea" class="bg-white border-2 border-slate-300 rounded-md p-4 space-y-4">
+                            <div class="flex items-center justify-center gap-4 border-b-4 border-double border-slate-800 pb-3">
+                                <div id="printLogoBox" class="w-16 h-16 shrink-0 flex items-center justify-center"></div>
+                                <div class="text-center">
+                                    <h3 class="font-extrabold text-base sm:text-lg uppercase" id="printSchoolName">SMP NEGERI 82 MALUKU TENGAH</h3>
+                                    <p class="text-xs text-slate-600" id="printSchoolAddress">Kecamatan Banda, Kabupaten Maluku Tengah, Provinsi Maluku</p>
+                                    <p class="text-xs font-bold mt-1">LAPORAN REKAPITULASI SURAT MASUK & KELUAR</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-cyan-100 border border-cyan-400 rounded p-2">
+                                    <p class="text-xs font-semibold">Surat Masuk</p>
+                                    <p class="text-xl font-extrabold text-cyan-800" id="rekapCountMasuk">0</p>
+                                </div>
+                                <div class="bg-pink-100 border border-pink-400 rounded p-2">
+                                    <p class="text-xs font-semibold">Surat Keluar</p>
+                                    <p class="text-xl font-extrabold text-pink-800" id="rekapCountKeluar">0</p>
+                                </div>
+                                <div class="bg-blue-100 border border-blue-400 rounded p-2">
+                                    <p class="text-xs font-semibold">Total Surat</p>
+                                    <p class="text-xl font-extrabold text-blue-800" id="rekapCountTotal">0</p>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-xs uppercase bg-slate-200 px-2 py-1 mb-1">A. Daftar Surat Masuk</h4>
+                                <table class="w-full text-xs border-collapse border border-slate-400">
+                                    <thead class="bg-slate-100">
+                                        <tr>
+                                            <th class="border border-slate-400 p-1">No</th>
+                                            <th class="border border-slate-400 p-1 text-left">No Surat</th>
+                                            <th class="border border-slate-400 p-1 text-left">Tanggal</th>
+                                            <th class="border border-slate-400 p-1 text-left">Asal</th>
+                                            <th class="border border-slate-400 p-1 text-left">Perihal</th>
+                                            <th class="border border-slate-400 p-1 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rekapMasukBody"></tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-xs uppercase bg-slate-200 px-2 py-1 mb-1">B. Daftar Surat Keluar</h4>
+                                <table class="w-full text-xs border-collapse border border-slate-400">
+                                    <thead class="bg-slate-100">
+                                        <tr>
+                                            <th class="border border-slate-400 p-1">No</th>
+                                            <th class="border border-slate-400 p-1 text-left">No Surat</th>
+                                            <th class="border border-slate-400 p-1 text-left">Tanggal</th>
+                                            <th class="border border-slate-400 p-1 text-left">Tujuan</th>
+                                            <th class="border border-slate-400 p-1 text-left">Perihal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rekapKeluarBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== TAB: KONFIGURASI ========== -->
+                    <div id="tab-konfigurasi" class="tab-content hidden flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 rounded-t-md">
+                            <h2 class="font-bold text-sm sm:text-base"><i class="fa-solid fa-gear text-cyan-400 mr-1.5"></i>Konfigurasi Identitas Sekolah & Logo</h2>
+                        </div>
+                        <form onsubmit="saveConfig(event)" class="form-panel-gradient rounded-md p-5 text-white space-y-4 shadow-md -mt-3">
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                                <div class="md:col-span-4 bg-white rounded-xl p-4 text-center shadow">
+                                    <div id="configLogoPreview" class="w-32 h-32 mx-auto flex items-center justify-center mb-2"></div>
+                                    <label class="cursor-pointer inline-block bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                                        <i class="fa-solid fa-upload mr-1"></i> Unggah Logo Kustom
+                                        <input type="file" id="logoUploadInput" accept="image/png, image/jpeg" onchange="handleLogoUpload(event)" class="hidden">
+                                    </label>
+                                    <button type="button" onclick="resetLogoDefault()" class="block mx-auto mt-2 text-xs text-red-600 underline font-semibold">Kembalikan Logo Default</button>
+                                </div>
+                                <div class="md:col-span-8 space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-bold mb-1">Nama Sekolah / Instansi</label>
+                                        <input type="text" id="cfgNama" required class="w-full px-3 py-2 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold mb-1">Alamat Sekolah</label>
+                                        <input type="text" id="cfgAlamat" required class="w-full px-3 py-2 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold mb-1">Nomor Telepon</label>
+                                        <input type="text" id="cfgTelpon" required class="w-full px-3 py-2 rounded text-slate-900 text-sm outline-none">
+                                    </div>
+                                    <button type="submit" class="px-6 py-2 bg-blue-950 hover:bg-black text-white font-bold rounded-lg shadow text-sm">
+                                        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Konfigurasi
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- ========== TAB: SIMPAN DATA / BACKUP ========== -->
+                    <div id="tab-simpanData" class="tab-content hidden flex-col gap-3">
+                        <div class="bg-black text-white px-3 py-2 rounded-t-md">
+                            <h2 class="font-bold text-sm sm:text-base"><i class="fa-solid fa-database text-emerald-400 mr-1.5"></i>Simpan & Backup Data</h2>
+                        </div>
+                        <div class="bg-slate-100 border-2 border-slate-300 rounded-md p-5 space-y-4 -mt-3">
+                            <div class="bg-emerald-100 border border-emerald-400 text-emerald-800 p-3 rounded-lg flex items-center gap-3">
+                                <i class="fa-solid fa-circle-check text-2xl"></i>
+                                <div class="text-sm">
+                                    <p class="font-bold">Penyimpanan Otomatis Aktif</p>
+                                    <p>Seluruh perubahan data otomatis tersimpan di <strong>localStorage</strong> browser Anda.</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button onclick="exportJSON()" class="p-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow flex flex-col items-center gap-2">
+                                    <i class="fa-solid fa-file-code text-3xl"></i>
+                                    <span class="text-sm">Backup Data (JSON)</span>
+                                </button>
+                                <button onclick="exportCSV('masuk')" class="p-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl font-bold shadow flex flex-col items-center gap-2">
+                                    <i class="fa-solid fa-file-csv text-3xl"></i>
+                                    <span class="text-sm">Ekspor Surat Masuk (CSV)</span>
+                                </button>
+                                <button onclick="exportCSV('keluar')" class="p-4 bg-pink-600 hover:bg-pink-700 text-white rounded-xl font-bold shadow flex flex-col items-center gap-2">
+                                    <i class="fa-solid fa-file-csv text-3xl"></i>
+                                    <span class="text-sm">Ekspor Surat Keluar (CSV)</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- KOLOM KANAN: 2 GRAFIK INTERAKTIF (4 kolom pada xl) -->
+                <div class="xl:col-span-4 flex flex-col gap-3">
+                    <!-- Grafik Surat Masuk (Pink/Magenta) -->
+                    <div class="bg-[#ff66ff] rounded-md p-3 shadow flex flex-col min-h-[240px]">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-chart-column text-2xl text-slate-900"></i>
+                            <h3 class="font-bold text-slate-900 text-sm">Grafik Surat Masuk</h3>
+                        </div>
+                        <div class="flex-1 relative">
+                            <canvas id="chartMasuk"></canvas>
+                        </div>
+                    </div>
+                    <!-- Grafik Surat Keluar (Hijau Cerah) -->
+                    <div class="bg-[#5cff3d] rounded-md p-3 shadow flex flex-col min-h-[240px]">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-chart-line text-2xl text-slate-900"></i>
+                            <h3 class="font-bold text-slate-900 text-sm">Grafik Surat Keluar</h3>
+                        </div>
+                        <div class="flex-1 relative">
+                            <canvas id="chartKeluar"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Datalist untuk autocomplete nama instansi -->
+    <datalist id="instansiDatalist"></datalist>
+
+    <!-- ========================================== -->
+    <!-- LOGIKA JAVASCRIPT                          -->
+    <!-- ========================================== -->
+    <script>
+        // Logo SVG Resmi SMP NEGERI 82 MALUKU TENGAH sesuai deskripsi
+        const DEFAULT_LOGO_SVG = `
+        <svg viewBox="0 0 400 410" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <defs>
+                <path id="topArc" d="M 65,190 A 135,135 0 0,1 335,190" />
+                <path id="bottomArc" d="M 55,195 A 145,145 0 0,0 345,195" />
+            </defs>
+            <!-- Lingkaran luar abu-abu perak -->
+            <circle cx="200" cy="185" r="168" fill="#c0c4c8" stroke="#0f172a" stroke-width="6"/>
+            <!-- Lingkaran dalam biru cyan -->
+            <circle cx="200" cy="185" r="115" fill="#00e5ff" stroke="#0f172a" stroke-width="5"/>
+            <!-- Teks melengkung atas: SMP NEGERI -->
+            <text fill="#001b94" stroke="#ffffff" stroke-width="2" paint-order="stroke" font-family="Arial Black, sans-serif" font-size="33" font-weight="900" letter-spacing="4">
+                <textPath href="#topArc" startOffset="50%" text-anchor="middle">SMP NEGERI</textPath>
+            </text>
+            <!-- Teks melengkung bawah: MALUKU TENGAH -->
+            <text fill="#001b94" stroke="#ffffff" stroke-width="2" paint-order="stroke" font-family="Arial Black, sans-serif" font-size="27" font-weight="900" letter-spacing="2">
+                <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">MALUKU TENGAH</textPath>
+            </text>
+            <!-- Bintang merah kiri & kanan -->
+            <polygon points="56,170 61,184 76,184 64,193 68,207 56,198 44,207 48,193 36,184 51,184" fill="#ff0000" stroke="#ffffff" stroke-width="2"/>
+            <polygon points="344,170 349,184 364,184 352,193 356,207 344,198 332,207 336,193 324,184 339,184" fill="#ff0000" stroke="#ffffff" stroke-width="2"/>
+            <!-- Buku terbuka hitam -->
+            <path d="M 122,155 Q 160,145 198,170 L 198,255 Q 160,235 122,245 Z" fill="#000000"/>
+            <path d="M 278,155 Q 240,145 202,170 L 202,255 Q 240,235 278,245 Z" fill="#000000"/>
+            <path d="M 118,162 L 118,252 Q 160,242 200,263 Q 240,242 282,252 L 282,162" fill="none" stroke="#000000" stroke-width="6"/>
+            <!-- Angka 82 biru tua bertepi kuning -->
+            <text x="200" y="218" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="112" font-weight="900" fill="#1d18d8" stroke="#ffee00" stroke-width="5" paint-order="stroke">82</text>
+            <!-- Pita abu-abu bawah: MALUKU -->
+            <path d="M 15,340 L 105,340 L 105,392 L 15,392 L 45,366 Z" fill="#6b7280" stroke="#000000" stroke-width="4"/>
+            <path d="M 385,340 L 295,340 L 295,392 L 385,392 L 355,366 Z" fill="#6b7280" stroke="#000000" stroke-width="4"/>
+            <rect x="95" y="330" width="210" height="54" rx="8" fill="#52525b" stroke="#000000" stroke-width="5"/>
+            <text x="200" y="369" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="#001b94" stroke="#ffffff" stroke-width="2" paint-order="stroke" letter-spacing="3">MALUKU</text>
+            <!-- Bintang merah di pita -->
+            <polygon points="73,352 77,362 87,362 79,368 82,378 73,372 64,378 67,368 59,362 69,362" fill="#ff0000" stroke="#ffffff" stroke-width="1.5"/>
+            <polygon points="327,352 331,362 341,362 333,368 336,378 327,372 318,378 321,368 313,362 323,362" fill="#ff0000" stroke="#ffffff" stroke-width="1.5"/>
+        </svg>`;
+
+        // Data Dummy Awal
+        const DEFAULT_DATA = {
+            config: {
+                nama: "SMP NEGERI 82 MALUKU TENGAH",
+                alamat: "Kecamatan Banda, Kabupaten Maluku Tengah, Provinsi Maluku",
+                telpon: "0910-21082",
+                customLogo: null
+            },
+            instansi: [
+                { id: 1, nama: "Dinas Pendidikan Maluku Tengah", alamat: "Jl. Pattimura, Masohi", telpon: "0914-21001", email: "disdik@maltengkab.go.id" },
+                { id: 2, nama: "Korwil Pendidikan Kec. Banda", alamat: "Jl. Nusantara, Banda Neira", telpon: "0910-21102", email: "korwil.banda@gmail.com" },
+                { id: 3, nama: "Puskesmas Banda Neira", alamat: "Jl. Kesehatan, Banda", telpon: "0910-21220", email: "puskesmas.banda@gmail.com" },
+                { id: 4, nama: "Komite Sekolah SMPN 82", alamat: "Banda, Maluku Tengah", telpon: "0812-4700-8282", email: "komite.smpn82@gmail.com" },
+                { id: 5, nama: "Pemerintah Negeri Setempat", alamat: "Kantor Negeri, Maluku Tengah", telpon: "0910-21333", email: "pemneg.banda@gmail.com" },
+                { id: 6, nama: "Polsek Banda", alamat: "Jl. Pelabuhan, Banda Neira", telpon: "0910-21110", email: "polsek.banda@polri.go.id" }
+            ],
+            suratMasuk: [
+                { id: 1, noSurat: "421/012/DISDIK/2026", tanggal: "2026-01-15", asal: "Dinas Pendidikan Maluku Tengah", perihal: "Undangan Rapat Kepala Sekolah", ket: "Hadir tepat waktu", status: "Selesai" },
+                { id: 2, noSurat: "005/008/KORWIL/2026", tanggal: "2026-02-10", asal: "Korwil Pendidikan Kec. Banda", perihal: "Pendataan Dapodik Semester Genap", ket: "Segera diproses operator", status: "Didisposisi" },
+                { id: 3, noSurat: "440/019/PKM/2026", tanggal: "2026-03-04", asal: "Puskesmas Banda Neira", perihal: "Jadwal Pemeriksaan Kesehatan Siswa", ket: "Kelas VII & VIII", status: "Diterima" },
+                { id: 4, noSurat: "421/035/DISDIK/2026", tanggal: "2026-03-18", asal: "Dinas Pendidikan Maluku Tengah", perihal: "Petunjuk Teknis Ujian Sekolah", ket: "Arsip Kurikulum", status: "Selesai" }
+            ],
+            suratKeluar: [
+                { id: 1, noSurat: "421/001/SMPN82/2026", tanggal: "2026-01-20", tujuan: "Dinas Pendidikan Maluku Tengah", perihal: "Laporan Bulanan Guru & Pegawai", ket: "Terkirim" },
+                { id: 2, noSurat: "421/004/SMPN82/2026", tanggal: "2026-02-14", tujuan: "Komite Sekolah SMPN 82", perihal: "Undangan Rapat Orang Tua Siswa", ket: "Pembahasan Ujian" },
+                { id: 3, noSurat: "421/009/SMPN82/2026", tanggal: "2026-03-08", tujuan: "Puskesmas Banda Neira", perihal: "Permohonan Sosialisasi UKS", ket: "Menunggu balasan" }
+            ]
+        };
+
+        let db = JSON.parse(localStorage.getItem('SIAS_SMPN82_DB')) || DEFAULT_DATA;
+        let chartMasukInstance = null;
+        let chartKeluarInstance = null;
+
+        function saveDB() {
+            localStorage.setItem('SIAS_SMPN82_DB', JSON.stringify(db));
+            updateStats();
+            updateCharts();
+            updateDatalist();
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toastContainer');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 transition-all`;
+            el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+        }
+
+        // Konfirmasi Hapus
+        let pendingDeleteFn = null;
+        function openConfirm(msg, onOk) {
+            document.getElementById('confirmMessage').textContent = msg;
+            pendingDeleteFn = onOk;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingDeleteFn = null;
+        }
+        document.getElementById('confirmOkBtn').onclick = () => {
+            if (pendingDeleteFn) pendingDeleteFn();
+            closeConfirmModal();
+        };
+
+        // Render Logo ke semua slot
+        function renderLogos() {
+            const html = db.config.customLogo
+                ? `<img src="${db.config.customLogo}" class="w-full h-full object-contain rounded-full" alt="Logo Sekolah">`
+                : DEFAULT_LOGO_SVG;
+            ['loginLogoWrapper', 'sidebarLogoMini', 'panelLogoBox', 'printLogoBox', 'configLogoPreview'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = html;
+            });
+            document.getElementById('loginSchoolName').textContent = db.config.nama;
+            document.getElementById('panelSchoolTitle').textContent = db.config.nama;
+            document.getElementById('printSchoolName').textContent = db.config.nama;
+            document.getElementById('printSchoolAddress').textContent = `${db.config.alamat} | Telp: ${db.config.telpon}`;
+        }
+
+        // Tanggal Real-time Indonesia
+        function updateLiveDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', options);
+            document.getElementById('loginYear').textContent = now.getFullYear();
+        }
+        setInterval(updateLiveDate, 60000);
+
+        // Login
+        function togglePassword() {
+            const input = document.getElementById('loginPass');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value;
+            if (u === 'admin' && p === 'SMPN82@malteng') {
+                document.getElementById('loginError').classList.add('hidden');
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('appPage').classList.remove('hidden');
+                initApp();
+                showToast('Selamat datang, Admin SMPN 82 Maluku Tengah!');
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        });
+
+        function logout() {
+            document.getElementById('appPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('loginPass').value = '';
+        }
+
+        function toggleMobileSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('flex');
+        }
+
+        // Navigasi Tab
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+            document.querySelectorAll('.menu-tile').forEach(btn => btn.classList.remove('active'));
+            const target = document.getElementById('tab-' + tabId);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('flex');
+            }
+            const nav = document.getElementById('nav-' + tabId);
+            if (nav) nav.classList.add('active');
+            if (tabId === 'rekapitulasi') renderRekap();
+            if (tabId === 'konfigurasi') loadConfigForm();
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('hidden');
+                document.getElementById('sidebar').classList.remove('flex');
+            }
+        }
+
+        // Statistik
+        function updateStats() {
+            document.getElementById('statMasuk').textContent = db.suratMasuk.length;
+            document.getElementById('statKeluar').textContent = db.suratKeluar.length;
+            document.getElementById('statInstansi').textContent = db.instansi.length;
+            document.getElementById('statTotal').textContent = db.suratMasuk.length + db.suratKeluar.length;
+        }
+
+        function updateDatalist() {
+            const dl = document.getElementById('instansiDatalist');
+            dl.innerHTML = db.instansi.map(i => `<option value="${i.nama}">`).join('');
+        }
+
+        // CRUD Instansi
+        function renderInstansiTable() {
+            const q = document.getElementById('searchInstansi').value.toLowerCase();
+            const filtered = db.instansi.filter(i => i.nama.toLowerCase().includes(q) || i.alamat.toLowerCase().includes(q));
+            const tbody = document.getElementById('instansiTableBody');
+            tbody.innerHTML = filtered.length ? filtered.map((item, idx) => `
+                <tr onclick="editInstansi(${item.id})">
+                    <td class="px-2 py-1 text-center font-semibold">${idx + 1}</td>
+                    <td class="px-2 py-1 font-medium">${item.nama}</td>
+                    <td class="px-2 py-1">${item.alamat}</td>
+                    <td class="px-2 py-1">${item.telpon}</td>
+                    <td class="px-2 py-1">${item.email}</td>
+                    <td class="px-2 py-1 text-center no-print" onclick="event.stopPropagation()">
+                        <button onclick="editInstansi(${item.id})" class="text-blue-700 hover:text-blue-900 mr-2" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteInstansi(${item.id})" class="text-red-600 hover:text-red-800" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="6" class="text-center py-4 text-slate-600">Tidak ada data instansi ditemukan.</td></tr>`;
+        }
+        function saveInstansi(e) {
+            e.preventDefault();
+            const id = document.getElementById('instansiId').value;
+            const data = {
+                id: id ? Number(id) : Date.now(),
+                nama: document.getElementById('instansiNama').value.trim(),
+                alamat: document.getElementById('instansiAlamat').value.trim(),
+                telpon: document.getElementById('instansiTelpon').value.trim(),
+                email: document.getElementById('instansiEmail').value.trim()
+            };
+            if (id) {
+                const idx = db.instansi.findIndex(i => i.id === Number(id));
+                if (idx > -1) db.instansi[idx] = data;
+                showToast('Data instansi berhasil diperbarui!');
+            } else {
+                db.instansi.push(data);
+                showToast('Instansi baru berhasil ditambahkan!');
+            }
+            saveDB(); renderInstansiTable(); resetInstansiForm();
+        }
+        function editInstansi(id) {
+            const item = db.instansi.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('instansiId').value = item.id;
+            document.getElementById('instansiNama').value = item.nama;
+            document.getElementById('instansiAlamat').value = item.alamat;
+            document.getElementById('instansiTelpon').value = item.telpon;
+            document.getElementById('instansiEmail').value = item.email;
+            document.getElementById('instansiFormTitle').textContent = 'Edit Data Instansi';
+        }
+        function deleteInstansi(id) {
+            openConfirm('Hapus data instansi ini?', () => {
+                db.instansi = db.instansi.filter(i => i.id !== id);
+                saveDB(); renderInstansiTable(); showToast('Data instansi dihapus.');
+            });
+        }
+        function resetInstansiForm() {
+            document.getElementById('instansiForm').reset();
+            document.getElementById('instansiId').value = '';
+            document.getElementById('instansiFormTitle').textContent = 'Tambah Instansi Baru';
+        }
+
+        // CRUD Surat Masuk
+        function renderMasukTable() {
+            const q = document.getElementById('searchMasuk').value.toLowerCase();
+            const filtered = db.suratMasuk.filter(s =>
+                s.noSurat.toLowerCase().includes(q) || s.asal.toLowerCase().includes(q) || s.perihal.toLowerCase().includes(q)
+            );
+            const tbody = document.getElementById('masukTableBody');
+            tbody.innerHTML = filtered.length ? filtered.map((s, idx) => {
+                const badge = s.status === 'Selesai' ? 'bg-emerald-600' : s.status === 'Didisposisi' ? 'bg-amber-500' : 'bg-blue-600';
+                return `
+                <tr>
+                    <td class="px-2 py-1 text-center font-semibold">${idx + 1}</td>
+                    <td class="px-2 py-1 font-medium">${s.noSurat}</td>
+                    <td class="px-2 py-1 whitespace-nowrap">${s.tanggal}</td>
+                    <td class="px-2 py-1">${s.asal}</td>
+                    <td class="px-2 py-1">${s.perihal}</td>
+                    <td class="px-2 py-1">${s.ket || '-'}</td>
+                    <td class="px-2 py-1 text-center"><span class="${badge} text-white px-2 py-0.5 rounded-full text-[11px] font-bold">${s.status}</span></td>
+                    <td class="px-2 py-1 text-center">
+                        <button onclick="editMasuk(${s.id})" class="text-blue-700 hover:text-blue-900 mr-2"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteMasuk(${s.id})" class="text-red-600 hover:text-red-800"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="text-center py-4 text-slate-600">Tidak ada data surat masuk.</td></tr>`;
+        }
+        function saveMasuk(e) {
+            e.preventDefault();
+            const id = document.getElementById('masukId').value;
+            const data = {
+                id: id ? Number(id) : Date.now(),
+                noSurat: document.getElementById('masukNoSurat').value.trim(),
+                tanggal: document.getElementById('masukTanggal').value,
+                asal: document.getElementById('masukAsal').value.trim(),
+                perihal: document.getElementById('masukPerihal').value.trim(),
+                ket: document.getElementById('masukKet').value.trim(),
+                status: document.getElementById('masukStatus').value
+            };
+            if (id) {
+                const idx = db.suratMasuk.findIndex(s => s.id === Number(id));
+                if (idx > -1) db.suratMasuk[idx] = data;
+                showToast('Surat masuk diperbarui!');
+            } else {
+                db.suratMasuk.push(data);
+                showToast('Surat masuk ditambahkan!');
+            }
+            saveDB(); renderMasukTable(); resetMasukForm();
+        }
+        function editMasuk(id) {
+            const s = db.suratMasuk.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('masukId').value = s.id;
+            document.getElementById('masukNoSurat').value = s.noSurat;
+            document.getElementById('masukTanggal').value = s.tanggal;
+            document.getElementById('masukAsal').value = s.asal;
+            document.getElementById('masukPerihal').value = s.perihal;
+            document.getElementById('masukKet').value = s.ket;
+            document.getElementById('masukStatus').value = s.status;
+            document.getElementById('masukFormTitle').textContent = 'Edit Surat Masuk';
+        }
+        function deleteMasuk(id) {
+            openConfirm('Hapus data surat masuk ini?', () => {
+                db.suratMasuk = db.suratMasuk.filter(s => s.id !== id);
+                saveDB(); renderMasukTable(); showToast('Surat masuk dihapus.');
+            });
+        }
+        function resetMasukForm() {
+            document.getElementById('masukForm').reset();
+            document.getElementById('masukId').value = '';
+            document.getElementById('masukFormTitle').textContent = 'Tambah Surat Masuk';
+        }
+
+        // CRUD Surat Keluar
+        function renderKeluarTable() {
+            const q = document.getElementById('searchKeluar').value.toLowerCase();
+            const filtered = db.suratKeluar.filter(s =>
+                s.noSurat.toLowerCase().includes(q) || s.tujuan.toLowerCase().includes(q) || s.perihal.toLowerCase().includes(q)
+            );
+            const tbody = document.getElementById('keluarTableBody');
+            tbody.innerHTML = filtered.length ? filtered.map((s, idx) => `
+                <tr>
+                    <td class="px-2 py-1 text-center font-semibold">${idx + 1}</td>
+                    <td class="px-2 py-1 font-medium">${s.noSurat}</td>
+                    <td class="px-2 py-1 whitespace-nowrap">${s.tanggal}</td>
+                    <td class="px-2 py-1">${s.tujuan}</td>
+                    <td class="px-2 py-1">${s.perihal}</td>
+                    <td class="px-2 py-1">${s.ket || '-'}</td>
+                    <td class="px-2 py-1 text-center">
+                        <button onclick="editKeluar(${s.id})" class="text-blue-700 hover:text-blue-900 mr-2"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteKeluar(${s.id})" class="text-red-600 hover:text-red-800"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="7" class="text-center py-4 text-slate-600">Tidak ada data surat keluar.</td></tr>`;
+        }
+        function saveKeluar(e) {
+            e.preventDefault();
+            const id = document.getElementById('keluarId').value;
+            const data = {
+                id: id ? Number(id) : Date.now(),
+                noSurat: document.getElementById('keluarNoSurat').value.trim(),
+                tanggal: document.getElementById('keluarTanggal').value,
+                tujuan: document.getElementById('keluarTujuan').value.trim(),
+                perihal: document.getElementById('keluarPerihal').value.trim(),
+                ket: document.getElementById('keluarKet').value.trim()
+            };
+            if (id) {
+                const idx = db.suratKeluar.findIndex(s => s.id === Number(id));
+                if (idx > -1) db.suratKeluar[idx] = data;
+                showToast('Surat keluar diperbarui!');
+            } else {
+                db.suratKeluar.push(data);
+                showToast('Surat keluar ditambahkan!');
+            }
+            saveDB(); renderKeluarTable(); resetKeluarForm();
+        }
+        function editKeluar(id) {
+            const s = db.suratKeluar.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('keluarId').value = s.id;
+            document.getElementById('keluarNoSurat').value = s.noSurat;
+            document.getElementById('keluarTanggal').value = s.tanggal;
+            document.getElementById('keluarTujuan').value = s.tujuan;
+            document.getElementById('keluarPerihal').value = s.perihal;
+            document.getElementById('keluarKet').value = s.ket;
+            document.getElementById('keluarFormTitle').textContent = 'Edit Surat Keluar';
+        }
+        function deleteKeluar(id) {
+            openConfirm('Hapus data surat keluar ini?', () => {
+                db.suratKeluar = db.suratKeluar.filter(s => s.id !== id);
+                saveDB(); renderKeluarTable(); showToast('Surat keluar dihapus.');
+            });
+        }
+        function resetKeluarForm() {
+            document.getElementById('keluarForm').reset();
+            document.getElementById('keluarId').value = '';
+            document.getElementById('keluarFormTitle').textContent = 'Tambah Surat Keluar';
+        }
+
+        // Rekapitulasi
+        function renderRekap() {
+            const bln = document.getElementById('filterBulan').value;
+            const thn = document.getElementById('filterTahun').value;
+            const match = tgl => (!bln || tgl.slice(5, 7) === bln) && (!thn || tgl.slice(0, 4) === thn);
+            const m = db.suratMasuk.filter(s => match(s.tanggal));
+            const k = db.suratKeluar.filter(s => match(s.tanggal));
+            document.getElementById('rekapCountMasuk').textContent = m.length;
+            document.getElementById('rekapCountKeluar').textContent = k.length;
+            document.getElementById('rekapCountTotal').textContent = m.length + k.length;
+            document.getElementById('rekapMasukBody').innerHTML = m.map((s, i) => `
+                <tr><td class="border border-slate-400 p-1 text-center">${i+1}</td><td class="border border-slate-400 p-1">${s.noSurat}</td><td class="border border-slate-400 p-1">${s.tanggal}</td><td class="border border-slate-400 p-1">${s.asal}</td><td class="border border-slate-400 p-1">${s.perihal}</td><td class="border border-slate-400 p-1 text-center">${s.status}</td></tr>
+            `).join('') || `<tr><td colspan="6" class="border border-slate-400 p-2 text-center">Tidak ada data</td></tr>`;
+            document.getElementById('rekapKeluarBody').innerHTML = k.map((s, i) => `
+                <tr><td class="border border-slate-400 p-1 text-center">${i+1}</td><td class="border border-slate-400 p-1">${s.noSurat}</td><td class="border border-slate-400 p-1">${s.tanggal}</td><td class="border border-slate-400 p-1">${s.tujuan}</td><td class="border border-slate-400 p-1">${s.perihal}</td></tr>
+            `).join('') || `<tr><td colspan="5" class="border border-slate-400 p-2 text-center">Tidak ada data</td></tr>`;
+        }
+
+        // Konfigurasi
+        function loadConfigForm() {
+            document.getElementById('cfgNama').value = db.config.nama;
+            document.getElementById('cfgAlamat').value = db.config.alamat;
+            document.getElementById('cfgTelpon').value = db.config.telpon;
+        }
+        function saveConfig(e) {
+            e.preventDefault();
+            db.config.nama = document.getElementById('cfgNama').value.trim();
+            db.config.alamat = document.getElementById('cfgAlamat').value.trim();
+            db.config.telpon = document.getElementById('cfgTelpon').value.trim();
+            saveDB(); renderLogos(); showToast('Konfigurasi sekolah berhasil disimpan!');
+        }
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                db.config.customLogo = ev.target.result;
+                saveDB(); renderLogos(); showToast('Logo kustom berhasil diunggah!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function resetLogoDefault() {
+            db.config.customLogo = null;
+            saveDB(); renderLogos(); showToast('Logo dikembalikan ke default.');
+        }
+
+        // Backup JSON & CSV
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `backup_SIAS_SMPN82_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            showToast('Backup JSON berhasil diunduh!');
+        }
+        function exportCSV(type) {
+            const rows = type === 'masuk'
+                ? [['No Surat', 'Tanggal', 'Asal Instansi', 'Perihal', 'Keterangan', 'Status'], ...db.suratMasuk.map(s => [s.noSurat, s.tanggal, s.asal, s.perihal, s.ket, s.status])]
+                : [['No Surat', 'Tanggal', 'Tujuan Instansi', 'Perihal', 'Keterangan'], ...db.suratKeluar.map(s => [s.noSurat, s.tanggal, s.tujuan, s.perihal, s.ket])];
+            const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `surat_${type}_SMPN82_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            showToast(`Data Surat ${type === 'masuk' ? 'Masuk' : 'Keluar'} (CSV) diunduh!`);
+        }
+
+        // Chart.js Grafik Surat Masuk & Keluar
+        function getMonthlyCounts(arr) {
+            const counts = Array(12).fill(0);
+            arr.forEach(item => {
+                if (item.tanggal) {
+                    const m = parseInt(item.tanggal.slice(5, 7), 10) - 1;
+                    if (m >= 0 && m < 12) counts[m]++;
+                }
+            });
+            return counts;
+        }
+        function updateCharts() {
+            const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const dataMasuk = getMonthlyCounts(db.suratMasuk);
+            const dataKeluar = getMonthlyCounts(db.suratKeluar);
+
+            if (chartMasukInstance) {
+                chartMasukInstance.data.datasets[0].data = dataMasuk;
+                chartMasukInstance.update();
+            } else {
+                chartMasukInstance = new Chart(document.getElementById('chartMasuk'), {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{ label: 'Surat Masuk', data: dataMasuk, backgroundColor: '#1e1b4b', borderRadius: 4 }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: '#0f172a' } }, x: { ticks: { color: '#0f172a', font: { size: 10 } } } }
+                    }
+                });
+            }
+
+            if (chartKeluarInstance) {
+                chartKeluarInstance.data.datasets[0].data = dataKeluar;
+                chartKeluarInstance.update();
+            } else {
+                chartKeluarInstance = new Chart(document.getElementById('chartKeluar'), {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{ label: 'Surat Keluar', data: dataKeluar, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.15)', fill: true, tension: 0.3, borderWidth: 2 }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: '#0f172a' } }, x: { ticks: { color: '#0f172a', font: { size: 10 } } } }
+                    }
+                });
+            }
+        }
+
+        function initApp() {
+            updateLiveDate();
+            renderLogos();
+            updateStats();
+            updateDatalist();
+            renderInstansiTable();
+            renderMasukTable();
+            renderKeluarTable();
+            updateCharts();
+        }
+
+        // Jalankan logo & tanggal pada halaman login saat pertama dimuat
+        window.onload = function() {
+            updateLiveDate();
+            renderLogos();
+        };
+    </script>
+</body>
+</html>
